@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Byte-compile sources
+        run: python -m compileall -q sast_lens tests
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Self-scan repository
+        run: python -m sast_lens scan . --config examples/sast-lens.toml --fail-on high --no-color
+
+      - name: Run PoC script
+        run: bash scripts/poc.sh > /tmp/poc.out && tail -n 15 /tmp/poc.out

@@ -1,0 +1,16 @@
+# Example sast-lens configuration.
+# Copy to sast-lens.toml at your repository root and adjust as needed.
+
+[scan]
+# Additional exclude globs (relative to the scan target) on top of defaults
+# such as .git/, node_modules/, vendor/, *.min.js and lockfiles.
+exclude = ["tests/fixtures/**", "reports/**"]
+
+# Rule IDs to disable globally (e.g. ["SL-PY-009"]).
+disabled_rules = []
+
+# Minimum severity included in reports: low | medium | high | critical.
+min_severity = "low"
+
+# Exit code 1 threshold: low | medium | high | critical | none.
+fail_on = "high"

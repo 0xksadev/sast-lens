@@ -1,0 +1,69 @@
+name: "sast-lens"
+description: "Run sast-lens static analysis and emit JSON, SARIF, Markdown or text reports"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  path:
+    description: "File or directory to scan (relative to the workspace)"
+    required: false
+    default: "."
+  format:
+    description: "Report format: text | json | sarif | markdown"
+    required: false
+    default: "sarif"
+  output:
+    description: "Path to write the report to"
+    required: false
+    default: "sast-lens.sarif"
+  fail-on:
+    description: "Exit 1 threshold: low | medium | high | critical | none"
+    required: false
+    default: "high"
+  config:
+    description: "Optional path to sast-lens.toml"
+    required: false
+    default: ""
+  exclude:
+    description: "Newline-separated additional exclude globs"
+    required: false
+    default: ""
+  disable:
+    description: "Comma-separated rule IDs to disable"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run sast-lens
+      shell: bash
+      env:
+        SAST_LENS_ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_DISABLE: ${{ inputs.disable }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="${SAST_LENS_ACTION_PATH}:${PYTHONPATH:-}"
+        args=(scan "$INPUT_PATH" --format "$INPUT_FORMAT" --output "$INPUT_OUTPUT" --fail-on "$INPUT_FAIL_ON")
+        if [ -n "$INPUT_CONFIG" ]; then
+          args+=(--config "$INPUT_CONFIG")
+        fi
+        while IFS= read -r glob; do
+          if [ -n "$glob" ]; then
+            args+=(--exclude "$glob")
+          fi
+        done <<< "$INPUT_EXCLUDE"
+        IFS=',' read -ra rule_ids <<< "$INPUT_DISABLE"
+        for rule_id in "${rule_ids[@]}"; do
+          if [ -n "$rule_id" ]; then
+            args+=(--disable "$rule_id")
+          fi
+        done
+        python3 -m sast_lens "${args[@]}"

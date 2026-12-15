@@ -1,0 +1,39 @@
+# Example GitHub Actions workflow using sast-lens with Code Scanning.
+# Copy to .github/workflows/sast.yml in your repository.
+name: SAST
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  sast-lens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run sast-lens (SARIF)
+        uses: 0xksadev/sast-lens@main
+        with:
+          path: .
+          format: sarif
+          output: sast-lens.sarif
+          fail-on: high
+          exclude: |
+            tests/fixtures/**
+
+      - name: Upload SARIF to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: sast-lens.sarif
+          category: sast-lens
